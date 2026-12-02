@@ -87,7 +87,7 @@ var (
 	locker            = &lockmock{}
 	testFlakeTmplPlan = &flakePlan{
 		StdenvURL: "github:NixOS/nixpkgs/test-commit",
-		Packages: []*devpkg.Package{}, // TODO savil
+		Packages:  []*devpkg.Package{}, // TODO savil
 		FlakeInputs: []flakeInput{
 			{
 				Name: "nixpkgs",

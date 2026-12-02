@@ -21,11 +21,11 @@ import (
 // flakePlan contains the data to populate the top level flake.nix file
 // that builds the devbox environment
 type flakePlan struct {
-	StdenvURL       string
-	StdenvTarURL    string
-	Packages        []*devpkg.Package
-	FlakeInputs     []flakeInput
-	System          string
+	StdenvURL    string
+	StdenvTarURL string
+	Packages     []*devpkg.Package
+	FlakeInputs  []flakeInput
+	System       string
 }
 
 func newFlakePlan(ctx context.Context, devbox devboxer) (*flakePlan, error) {
@@ -65,7 +65,7 @@ func newFlakePlan(ctx context.Context, devbox devboxer) (*flakePlan, error) {
 	}
 
 	return &flakePlan{
-		FlakeInputs: flakeInputs(ctx, packages),
+		FlakeInputs:  flakeInputs(ctx, packages),
 		StdenvURL:    stdenvURL,
 		StdenvTarURL: stdenvTarURL,
 		Packages:     packages,

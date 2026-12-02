@@ -167,6 +167,26 @@ ensuring we don't pollute your machine.
 Read more on the
 [Devbox docs Quickstart](https://www.jetify.com/docs/devbox/quickstart/).
 
+### Configuring a nixpkgs source
+
+By default, Devbox continues to use its standard GitHub nixpkgs reference.
+Users who need another source can set `DEVBOX_NIXPKGS_ARCHIVE_URL_TEMPLATE` to
+an HTTP(S) archive URL containing exactly one `{commit}` placeholder. Devbox
+replaces it with the nixpkgs revision pinned by the project. This applies to
+the main flake input, nixpkgs package inputs, and the legacy generated
+`shell.nix`.
+
+```bash
+export DEVBOX_NIXPKGS_ARCHIVE_URL_TEMPLATE="https://mirror.example/nixpkgs/{commit}.tar.gz"
+```
+
+The configured reference is used as-is; Devbox does not check it or silently
+fall back to GitHub if it is unavailable. An invalid template fails flake
+generation. This setting does not redirect other package sources or
+binary-cache URLs. Devbox can still contact the project's configured source
+while first resolving or updating the nixpkgs revision, so this setting alone
+does not guarantee GitHub-free resolution or enforce network access restrictions.
+
 ## Additional commands
 
 `devbox help` - see all commands

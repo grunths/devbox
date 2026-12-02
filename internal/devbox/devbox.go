@@ -237,6 +237,8 @@ func (d *Devbox) NixConfigHash() (string, error) {
 func (d *Devbox) hashWithPackagesAndPlugins(h string) (string, error) {
 	buf := bytes.Buffer{}
 	buf.WriteString(h)
+	fmt.Fprintf(&buf, "%s=%q\n", envir.DevboxNixpkgsArchiveURLTemplate, os.Getenv(envir.DevboxNixpkgsArchiveURLTemplate))
+	fmt.Fprintf(&buf, "%s=%q\n", envir.DevboxCache, os.Getenv(envir.DevboxCache))
 	for _, pkg := range d.AllPackages() {
 		buf.WriteString(pkg.Hash())
 	}

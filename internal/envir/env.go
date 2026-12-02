@@ -5,6 +5,8 @@ package envir
 
 const (
 	DevboxCache = "DEVBOX_CACHE"
+	// DevboxNixpkgsArchiveURLTemplate overrides the source archive URL for nixpkgs.
+	DevboxNixpkgsArchiveURLTemplate = "DEVBOX_NIXPKGS_ARCHIVE_URL_TEMPLATE"
 	// DevboxConfig sets the default value for the --config flag, i.e. the path
 	// to the directory (or devbox.json file) of the devbox project to use. This
 	// is convenient for setting the config path in environments where passing

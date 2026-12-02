@@ -12,6 +12,7 @@ import (
 
 	"go.jetify.com/devbox/internal/build"
 	"go.jetify.com/devbox/internal/devpkg"
+	"go.jetify.com/devbox/internal/envir"
 	"go.jetify.com/devbox/internal/nix"
 	"go.jetify.com/devbox/internal/patchpkg"
 	"go.jetify.com/devbox/nix/flake"
@@ -20,15 +21,34 @@ import (
 // flakePlan contains the data to populate the top level flake.nix file
 // that builds the devbox environment
 type flakePlan struct {
-	Stdenv      flake.Ref
-	Packages    []*devpkg.Package
-	FlakeInputs []flakeInput
-	System      string
+	StdenvURL       string
+	StdenvTarURL    string
+	Packages        []*devpkg.Package
+	FlakeInputs     []flakeInput
+	System          string
 }
 
 func newFlakePlan(ctx context.Context, devbox devboxer) (*flakePlan, error) {
 	ctx, task := trace.NewTask(ctx, "devboxFlakePlan")
 	defer task.End()
+
+	stdenv := devbox.Lockfile().Stdenv()
+	stdenvURL := stdenv.String()
+	stdenvTarURL := legacyNixpkgsTarURL
+	if os.Getenv(envir.DevboxNixpkgsArchiveURLTemplate) != "" {
+		if stdenv.Rev == "" {
+			return nil, fmt.Errorf("%s requires a resolved nixpkgs commit", envir.DevboxNixpkgsArchiveURLTemplate)
+		}
+		var err error
+		stdenvURL, err = nixpkgsURL(stdenv.Rev)
+		if err != nil {
+			return nil, err
+		}
+		stdenvTarURL, err = nixpkgsArchiveURL(stdenv.Rev)
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	for _, pluginConfig := range devbox.Config().IncludedPluginConfigs() {
 		if err := devbox.PluginManager().CreateFilesForConfig(pluginConfig); err != nil {
@@ -46,9 +66,10 @@ func newFlakePlan(ctx context.Context, devbox devboxer) (*flakePlan, error) {
 
 	return &flakePlan{
 		FlakeInputs: flakeInputs(ctx, packages),
-		Stdenv:      devbox.Lockfile().Stdenv(),
-		Packages:    packages,
-		System:      nix.System(),
+		StdenvURL:    stdenvURL,
+		StdenvTarURL: stdenvTarURL,
+		Packages:     packages,
+		System:       nix.System(),
 	}, nil
 }
 

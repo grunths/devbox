@@ -26,11 +26,15 @@ func (f *flakeInput) HashFromNixPkgsURL() string {
 	return f.Ref.Rev
 }
 
-func (f *flakeInput) URLWithCaching() string {
+func (f *flakeInput) URLWithCaching() (string, error) {
 	if !f.Ref.IsNixpkgs() {
-		return nix.FixInstallableArg(f.Ref.String())
+		return nix.FixInstallableArg(f.Ref.String()), nil
 	}
-	return getNixpkgsInfo(f.Ref.Rev).URL
+	info, err := getNixpkgsInfo(f.Ref.Rev)
+	if err != nil {
+		return "", err
+	}
+	return info.URL, nil
 }
 
 func (f *flakeInput) PkgImportName() string {

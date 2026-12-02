@@ -86,6 +86,7 @@ If the new file is correct, you can update the golden file with:
 var (
 	locker            = &lockmock{}
 	testFlakeTmplPlan = &flakePlan{
+		StdenvURL: "github:NixOS/nixpkgs/test-commit",
 		Packages: []*devpkg.Package{}, // TODO savil
 		FlakeInputs: []flakeInput{
 			{

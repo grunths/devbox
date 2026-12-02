@@ -2,7 +2,7 @@
    description = "A devbox shell";
 
    inputs = {
-     nixpkgs.url = "{{ .Stdenv }}";
+     nixpkgs.url = "{{ .StdenvURL }}";
 
      {{- range .FlakeInputs }}
      {{.Name}}.url = "{{.URLWithCaching}}";

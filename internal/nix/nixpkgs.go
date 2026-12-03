@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,9 +17,60 @@ import (
 
 	"github.com/fatih/color"
 	"github.com/pkg/errors"
+	"go.jetify.com/devbox/internal/envir"
 	"go.jetify.com/devbox/internal/fileutil"
 	"go.jetify.com/devbox/internal/xdg"
+	"go.jetify.com/devbox/nix/flake"
 )
+
+// NixpkgsArchiveURL returns the configured archive URL for a nixpkgs commit.
+// An empty URL means the caller should retain the default GitHub reference.
+func NixpkgsArchiveURL(commit string) (string, error) {
+	template := os.Getenv(envir.DevboxNixpkgsArchiveURLTemplate)
+	if template == "" {
+		return "", nil
+	}
+	if strings.Count(template, "{commit}") != 1 {
+		return "", fmt.Errorf("%s must contain exactly one {commit} placeholder", envir.DevboxNixpkgsArchiveURLTemplate)
+	}
+	archiveURL := strings.Replace(template, "{commit}", commit, 1)
+	parsed, err := url.Parse(archiveURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("%s must expand to an absolute HTTP(S) URL", envir.DevboxNixpkgsArchiveURLTemplate)
+	}
+	return archiveURL, nil
+}
+
+// RouteNixpkgsInstallables rewrites pinned nixpkgs GitHub installables to the
+// configured archive URL. Other references and unpinned nixpkgs references
+// are left unchanged.
+func RouteNixpkgsInstallables(installables []string) error {
+	for i, raw := range installables {
+		installable, err := flake.ParseInstallable(raw)
+		if err != nil || installable.Ref.Type != flake.TypeGitHub || !installable.Ref.IsNixpkgs() || installable.Ref.Rev == "" {
+			continue
+		}
+
+		archiveURL, err := NixpkgsArchiveURL(installable.Ref.Rev)
+		if err != nil {
+			return err
+		}
+		if archiveURL == "" {
+			continue
+		}
+
+		archiveRef, err := flake.ParseRef("tarball+" + archiveURL)
+		if err != nil {
+			return fmt.Errorf("parse configured nixpkgs archive URL: %w", err)
+		}
+		archiveRef.Dir = installable.Ref.Dir
+		archiveRef.NARHash = installable.Ref.NARHash
+		archiveRef.LastModified = installable.Ref.LastModified
+		installable.Ref = archiveRef
+		installables[i] = installable.String()
+	}
+	return nil
+}
 
 // EnsureNixpkgsPrefetched runs the prefetch step to download the flake of the registry
 func EnsureNixpkgsPrefetched(w io.Writer, commit string) error {
@@ -40,9 +92,13 @@ func EnsureNixpkgsPrefetched(w io.Writer, commit string) error {
 	fmt.Fprintf(w, "Ensuring nixpkgs registry is downloaded.\n")
 	// --json makes nix print the store location on stdout, so we don't need
 	// a second prefetch to look it up. Progress still goes to stderr.
+	installables := []string{FlakeNixpkgs(commit)}
+	if err := RouteNixpkgsInstallables(installables); err != nil {
+		return err
+	}
 	cmd := Command(
 		"flake", "prefetch", "--json",
-		FlakeNixpkgs(commit),
+		installables[0],
 	)
 	cmd.Stderr = w
 	out, err := cmd.Output(context.TODO())

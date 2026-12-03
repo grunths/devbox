@@ -6,12 +6,11 @@ package shellgen
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
-	"strings"
 	"time"
 
 	"go.jetify.com/devbox/internal/envir"
+	"go.jetify.com/devbox/internal/nix"
 )
 
 // Contains default nixpkgs used for mkShell
@@ -23,19 +22,7 @@ type NixpkgsInfo struct {
 const legacyNixpkgsTarURL = "https://github.com/nixos/nixpkgs/archive/b9c00c1d41ccd6385da243415299b39aa73357be.tar.gz"
 
 func nixpkgsArchiveURL(commitHash string) (string, error) {
-	template := os.Getenv(envir.DevboxNixpkgsArchiveURLTemplate)
-	if template == "" {
-		return "", nil
-	}
-	if strings.Count(template, "{commit}") != 1 {
-		return "", fmt.Errorf("%s must contain exactly one {commit} placeholder", envir.DevboxNixpkgsArchiveURLTemplate)
-	}
-	archiveURL := strings.Replace(template, "{commit}", commitHash, 1)
-	parsed, err := url.Parse(archiveURL)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.Fragment != "" {
-		return "", fmt.Errorf("%s must expand to an absolute HTTP(S) URL", envir.DevboxNixpkgsArchiveURLTemplate)
-	}
-	return archiveURL, nil
+	return nix.NixpkgsArchiveURL(commitHash)
 }
 
 func nixpkgsURL(commitHash string) (string, error) {

@@ -19,6 +19,9 @@ type BuildArgs struct {
 func Build(ctx context.Context, args *BuildArgs, installables ...string) error {
 	defer debug.FunctionTimer().End()
 
+	if err := RouteNixpkgsInstallables(installables); err != nil {
+		return err
+	}
 	FixInstallableArgs(installables)
 
 	// --impure is required for allowUnfreeEnv/allowInsecureEnv to work.

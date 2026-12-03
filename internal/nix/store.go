@@ -37,6 +37,9 @@ func StorePathsFromInstallables(ctx context.Context, installables []string, allo
 	if len(installables) == 0 {
 		return nil, nil
 	}
+	if err := RouteNixpkgsInstallables(installables); err != nil {
+		return nil, err
+	}
 
 	// --impure for NIXPKGS_ALLOW_UNFREE
 	cmd := Command("path-info", "--json", "--impure")

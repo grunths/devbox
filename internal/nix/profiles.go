@@ -52,6 +52,9 @@ func ProfileInstall(ctx context.Context, args *ProfileInstallArgs) error {
 		"--priority", nextPriority(args.ProfilePath),
 	)
 
+	if err := RouteNixpkgsInstallables(args.Installables); err != nil {
+		return err
+	}
 	FixInstallableArgs(args.Installables)
 	cmd.Args = appendArgs(cmd.Args, args.Installables)
 	cmd.Env = allowUnfreeEnv(os.Environ())
@@ -77,6 +80,9 @@ func ProfileRemove(profilePath string, packageNames ...string) error {
 		"--impure", // for NIXPKGS_ALLOW_UNFREE
 	)
 
+	if err := RouteNixpkgsInstallables(packageNames); err != nil {
+		return err
+	}
 	FixInstallableArgs(packageNames)
 	cmd.Args = appendArgs(cmd.Args, packageNames)
 	cmd.Env = allowUnfreeEnv(allowInsecureEnv(os.Environ()))

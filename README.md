@@ -174,7 +174,9 @@ Users who need another source can set `DEVBOX_NIXPKGS_ARCHIVE_URL_TEMPLATE` to
 an HTTP(S) archive URL containing exactly one `{commit}` placeholder. Devbox
 replaces it with the nixpkgs revision pinned by the project. This applies to
 the main flake input, nixpkgs package inputs, and the legacy generated
-`shell.nix`.
+`shell.nix`. Pinned nixpkgs references passed to Nix for package installation,
+search, and prefetch are also routed through this URL. These command-line
+rewrites do not change the project's lockfile.
 
 ```bash
 export DEVBOX_NIXPKGS_ARCHIVE_URL_TEMPLATE="https://mirror.example/nixpkgs/{commit}.tar.gz"
@@ -182,10 +184,10 @@ export DEVBOX_NIXPKGS_ARCHIVE_URL_TEMPLATE="https://mirror.example/nixpkgs/{comm
 
 The configured reference is used as-is; Devbox does not check it or silently
 fall back to GitHub if it is unavailable. An invalid template fails flake
-generation. This setting does not redirect other package sources or
-binary-cache URLs. Devbox can still contact the project's configured source
-while first resolving or updating the nixpkgs revision, so this setting alone
-does not guarantee GitHub-free resolution or enforce network access restrictions.
+generation or the relevant Nix operation. This setting does not redirect other
+package sources or binary-cache URLs. Resolving or updating nixpkgs revisions
+may still contact GitHub, so this setting alone does not guarantee GitHub-free
+resolution or enforce network access restrictions.
 
 ## Additional commands
 

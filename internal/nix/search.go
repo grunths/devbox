@@ -97,8 +97,12 @@ func searchSystem(url, system string) (map[string]*PkgInfo, error) {
 		_ = EnsureNixpkgsPrefetched(writer, hash)
 	}
 
+	searchArgs := []string{url}
+	if err := RouteNixpkgsInstallables(searchArgs); err != nil {
+		return nil, err
+	}
 	// The `^` is added to indicate we want to show all packages
-	cmd := Command("search", url, "^" /*regex*/, "--json")
+	cmd := Command("search", searchArgs[0], "^" /*regex*/, "--json")
 	if system != "" {
 		cmd.Args = append(cmd.Args, "--system", system)
 	}
